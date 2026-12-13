@@ -207,7 +207,7 @@ export const siteConfig: SiteConfig = {
     'Our mission is to provide arts-based therapies for those with disabilities and mental health needs.',
   url: 'https://harmonycenterfoundation.org',
   twitterHandle: '',
-  contactEmail: '',
+  contactEmail: 'info@harmonymusictherapy.com',
   keywords: ['Harmony Center Foundation'],
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
@@ -226,7 +226,6 @@ export const siteConfig: SiteConfig = {
   // charities by default. Set it only for a genuine "a project of"
   // fiscal-sponsorship relationship.
   pending: [
-    'email',
     'phone',
     'address',
     'ein',
