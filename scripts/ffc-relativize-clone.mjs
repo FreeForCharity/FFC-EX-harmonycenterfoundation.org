@@ -51,8 +51,9 @@ export function relativize(html, depth, known) {
   const up = depth === 0 ? '' : '../'.repeat(depth)
   // A quote, paren, comma or whitespace, then "/" + first segment (not "//").
   return html
-    .replace(/(["'(,\s])\/([A-Za-z0-9_][A-Za-z0-9_.-]*)(?=[/"'?#)\s,])/g, (m, pre, seg) =>
-      known(seg) ? `${pre}${up}${seg}` : m
+    .replace(
+      /(["'(,\s])\/(\.well-known|[A-Za-z0-9_][A-Za-z0-9_.-]*)(?=[/"'?#)\s,])/g,
+      (m, pre, seg) => (known(seg) ? `${pre}${up}${seg}` : m)
     )
     .replace(/(\s(?:href|src|action)=)(["'])\/\2/gi, (m, attr, q) => `${attr}${q}${up || './'}${q}`)
 }
@@ -110,6 +111,27 @@ export function absolutizeMeta(html, origin) {
   )
 }
 
+/**
+ * A wrapped policy page (or the 404) reuses the home page's shell, so the
+ * shell still marks Home as the current menu item; drop that. Its canonical
+ * must name the page itself on the real domain, absolutely.
+ */
+export function fixWrappedPage(html, sitePath) {
+  if (!html.includes('id="ffc-policy-content"')) return html
+  let out = html
+    .replace(
+      /\s(?:current-menu-item|current_page_item|current-menu-ancestor|current-menu-parent|current_page_parent|current_page_ancestor)(?=[\s"])/g,
+      ''
+    )
+    .replace(/\saria-current=["']page["']/g, '')
+  if (sitePath !== null)
+    out = out.replace(
+      /(<link\b[^>]*rel=["']canonical["'][^>]*href=["'])([^"']*)(["'])/i,
+      (m, a, h, q) => (/^https?:/i.test(h) ? m : `${a}${ORIGIN}/${sitePath}${q}`)
+    )
+  return out
+}
+
 export function relativizeDir(dir, { headTags = false } = {}) {
   const root = resolve(dir)
   const known = (seg) => GENERATED.has(seg) || existsSync(join(root, seg))
@@ -119,6 +141,14 @@ export function relativizeDir(dir, { headTags = false } = {}) {
     const depth = rel.length - 1
     const before = readFileSync(file, 'utf8')
     let after = stripEmojiLoader(absolutizeMeta(relativize(before, depth, known), ORIGIN))
+    const sitePath =
+      rel[rel.length - 1] === 'index.html'
+        ? rel
+            .slice(0, -1)
+            .map((x) => x + '/')
+            .join('')
+        : null
+    after = fixWrappedPage(after, sitePath)
     if (headTags) after = addHeadTags(after, depth)
     if (after !== before) {
       writeFileSync(file, after)
@@ -163,6 +193,7 @@ export async function write404(outDir) {
     '?"/"+location.pathname.split("/")[1]+"/":"/")+\'">\')</script>'
   html = html.replace(/<head(\s[^>]*)?>/i, (m) => m + base)
   html = html.replace(/<meta name=["']robots["'][^>]*>/i, '<meta name="robots" content="noindex">')
+  html = fixWrappedPage(html, null)
   writeFileSync(join(outDir, '404.html'), html)
   if (existsSync(join(outDir, '404', 'index.html')))
     writeFileSync(join(outDir, '404', 'index.html'), html)
