@@ -15,7 +15,7 @@
  *
  *   node scripts/ffc-relativize-clone.mjs [dir]   (default: public)
  */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -50,12 +50,32 @@ function htmlFiles(root, dir = root, out = []) {
 export function relativize(html, depth, known) {
   const up = depth === 0 ? '' : '../'.repeat(depth)
   // A quote, paren, comma or whitespace, then "/" + first segment (not "//").
-  return html
-    .replace(
-      /(["'(,\s])\/(\.well-known|[A-Za-z0-9_][A-Za-z0-9_.-]*)(?=[/"'?#)\s,])/g,
-      (m, pre, seg) => (known(seg) ? `${pre}${up}${seg}` : m)
-    )
-    .replace(/(\s(?:href|src|action)=)(["'])\/\2/gi, (m, attr, q) => `${attr}${q}${up || './'}${q}`)
+  return (
+    html
+      .replace(
+        /(["'(,\s])\/(\.well-known|[A-Za-z0-9_][A-Za-z0-9_.-]*)(?=[/"'?#)\s,])/g,
+        (m, pre, seg) => (known(seg) ? `${pre}${up}${seg}` : m)
+      )
+      .replace(
+        /(\s(?:href|src|action)=)(["'])\/\2/gi,
+        (m, attr, q) => `${attr}${q}${up || './'}${q}`
+      )
+      // Folder links, not ".../index.html" (works on both hosts, reads like the live site).
+      .replace(
+        /(\shref=["'])((?:\.\.\/)*(?:[^"'#?:\s]*\/)?)index\.html(?=[#"'])/gi,
+        (m, a, dir) => `${a}${dir || './'}`
+      )
+  )
+}
+
+/** The site's name from src/lib/site.config.ts, for page titles. */
+function siteName() {
+  try {
+    const cfg = readFileSync(new URL('../src/lib/site.config.ts', import.meta.url), 'utf8')
+    const m = cfg.match(/^\s*name:\s*['"]([^'"]+)['"]/m)
+    if (m) return m[1]
+  } catch {}
+  return ''
 }
 
 /**
@@ -183,7 +203,7 @@ export async function write404(outDir) {
   if (!existsSync(shellPath)) return false
   const shell = readFileSync(shellPath, 'utf8')
   const page =
-    '<html><head><title>Page not found | Harmony Center Foundation</title></head><body><main>' +
+    `<html><head><title>Page not found${siteName() ? ' | ' + siteName() : ''}</title></head><body><main>` +
     '<h1>Page not found</h1><p>Sorry, the page you were looking for is not here.</p>' +
     '<p><a href="./">Go to the home page</a></p></main></body></html>'
   let html = wrapPolicyPage(shell, page, '', 0)
@@ -195,8 +215,9 @@ export async function write404(outDir) {
   html = html.replace(/<meta name=["']robots["'][^>]*>/i, '<meta name="robots" content="noindex">')
   html = fixWrappedPage(html, null)
   writeFileSync(join(outDir, '404.html'), html)
-  if (existsSync(join(outDir, '404', 'index.html')))
-    writeFileSync(join(outDir, '404', 'index.html'), html)
+  // Next also exports these as ordinary pages, which Pages serves with a 200
+  // (/404/, /_not-found/); 404.html alone is the real not-found page.
+  for (const d of ['404', '_not-found']) rmSync(join(outDir, d), { recursive: true, force: true })
   return true
 }
 
