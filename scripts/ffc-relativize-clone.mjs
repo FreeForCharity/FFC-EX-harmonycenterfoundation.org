@@ -69,6 +69,28 @@ export function stripEmojiLoader(html) {
   )
 }
 
+/**
+ * Head tags the FFC post-deploy smoke check expects on every site (theme
+ * colour, web manifest, icons, referrer policy, a CSP meta). The CSP is
+ * deliberately non-restrictive for scripts: the cloned theme relies on inline
+ * scripts, so it only upgrades insecure requests and blocks plugins/<base>
+ * hijacking. Idempotent; URLs are page-relative like the rest of the copy.
+ */
+export function addHeadTags(html, depth) {
+  if (/name=["']ffc-head-tags["']/.test(html)) return html
+  const up = depth === 0 ? '' : '../'.repeat(depth)
+  const tags =
+    '<meta name="ffc-head-tags" content="1">' +
+    `<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests; object-src 'none'; base-uri 'self'">` +
+    '<meta name="referrer" content="strict-origin-when-cross-origin">' +
+    '<meta name="theme-color" content="#ffffff">' +
+    `<link rel="manifest" href="${up}manifest.webmanifest">` +
+    `<link rel="icon" href="${up}favicon.ico" sizes="any">` +
+    `<link rel="icon" href="${up}icon.png" type="image/png">` +
+    `<link rel="apple-touch-icon" href="${up}apple-icon.png">`
+  return html.replace(/<meta charset=["']?UTF-8["']?\s*\/?>/i, (m) => m + tags)
+}
+
 /** Root-absolute url(/x/...) in a stylesheet `depth` directories deep. */
 export function relativizeCss(css, depth, known) {
   const up = depth === 0 ? './' : '../'.repeat(depth)
@@ -88,7 +110,7 @@ export function absolutizeMeta(html, origin) {
   )
 }
 
-export function relativizeDir(dir) {
+export function relativizeDir(dir, { headTags = false } = {}) {
   const root = resolve(dir)
   const known = (seg) => GENERATED.has(seg) || existsSync(join(root, seg))
   let changed = 0
@@ -96,7 +118,8 @@ export function relativizeDir(dir) {
     const rel = relative(root, file).split(sep)
     const depth = rel.length - 1
     const before = readFileSync(file, 'utf8')
-    const after = stripEmojiLoader(absolutizeMeta(relativize(before, depth, known), ORIGIN))
+    let after = stripEmojiLoader(absolutizeMeta(relativize(before, depth, known), ORIGIN))
+    if (headTags) after = addHeadTags(after, depth)
     if (after !== before) {
       writeFileSync(file, after)
       changed++
@@ -148,7 +171,18 @@ export async function write404(outDir) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] || 'public'
-  const n = relativizeDir(dir)
+  const build = process.argv.includes('--404')
+  const n = relativizeDir(dir, { headTags: build })
+  const mf = join(resolve(dir), 'manifest.webmanifest')
+  if (build && existsSync(mf)) {
+    // Manifest URLs resolve against the manifest's own URL, so relative ones
+    // work on both the github.io preview and the real domain.
+    const m = JSON.parse(readFileSync(mf, 'utf8'))
+    m.start_url = './'
+    m.scope = './'
+    for (const icon of m.icons || []) icon.src = icon.src.replace(/^\//, '')
+    writeFileSync(mf, JSON.stringify(m))
+  }
   console.log(`[ffc-relativize-clone] ${n} page(s) rewritten to page-relative URLs in ${dir}`)
   if (process.argv.includes('--404')) {
     const ok = await write404(resolve(dir))
