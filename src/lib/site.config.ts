@@ -212,10 +212,10 @@ export const siteConfig: SiteConfig = {
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
-  ein: '',
+  ein: '33-3496494',
   phone: { display: '', tel: '' },
   addresses: [],
-  taxStatusLabel: '',
+  taxStatusLabel: 'a US 501(c)(3) nonprofit',
   guidestar: { sealUrl: '', profileUrl: '', directProfileUrl: '' },
   supportedBy: {
     name: 'Free For Charity',
@@ -228,7 +228,6 @@ export const siteConfig: SiteConfig = {
   pending: [
     'phone',
     'address',
-    'ein',
     'guidestar',
     'social',
     'team',
