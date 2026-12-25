@@ -34,3 +34,5 @@ DEPENDABOT.md
 scripts/ffc-wrap-policy-pages.mjs
 # Static WordPress clone assets (not source)
 public/
+# The live site's own markup
+scripts/not-found-main.html
