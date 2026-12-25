@@ -67,3 +67,14 @@ test('category links on the search page open their pages', async ({ page, reques
     expect((await request.get(url)).status()).toBe(200)
   }
 })
+
+test('old WordPress short addresses open their page', async ({ page }) => {
+  for (const [from, to] of [
+    ['/?p=28', '/2025/04/16/give-scholarship/'],
+    ['/?page_id=11', '/contact-us/'],
+    ['/?cat=3', '/category/services/'],
+  ]) {
+    await page.goto(from)
+    await expect(page).toHaveURL(new RegExp(to + '$'))
+  }
+})
