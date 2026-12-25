@@ -119,9 +119,14 @@ assert len(cards) == 19, len(cards)
 
 
 def page_text(rel):
+    if rel == 'oldhome/':
+        return ''  # Shows other posts; WordPress searches a page's own text only.
     s = read('public/' + rel + 'index.html')
     m = re.search(r'<main[^>]*>(.*?)</main>', s, re.S)
     t = re.sub(r'<(script|style)\b.*?</\1>', ' ', m.group(1), flags=re.S)
+    t = re.sub(r'<div class="entry-meta">.*?</div>', ' ', t, flags=re.S)
+    # WordPress also finds words in a page's link addresses.
+    t += ' '.join(re.findall(r'href="(https?://[^"]*)"', t))
     t = re.sub(r'<(?:div id="comments"|nav class="navigation).*', ' ', t, flags=re.S)
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', t))).strip()
 
