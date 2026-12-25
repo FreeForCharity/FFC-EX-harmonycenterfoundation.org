@@ -8,7 +8,7 @@ import ContactEmail from '@/components/policy/ContactEmail'
 // The date this text last changed in substance. It merged the template's two
 // donation policies into this one (FFC footer standard: one donation policy per
 // site, branded to the site's own organization).
-const EFFECTIVE_DATE = 'October 14, 2026'
+const EFFECTIVE_DATE = 'December 25, 2026'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Donation Policy',
@@ -78,10 +78,10 @@ export default function DonationPolicy() {
 
           <h2 className={h2}>Gifts We Accept</h2>
           <p>
-            {name} gratefully accepts gifts of money through its donation page and by the other
-            methods it offers. Gifts of securities, real estate, vehicles or other property, and
-            in-kind goods or services are considered case by case: please contact us before making
-            one so we can confirm we are able to accept it.
+            {name} gratefully accepts gifts of money through its donation page on Givebutter. To
+            give another way, please contact us. Gifts of securities, real estate, vehicles or other
+            property, and in-kind goods or services are considered case by case: please contact us
+            before making one so we can confirm we are able to accept it.
           </p>
           <p>
             {name} may decline any gift that does not fit its mission, that it cannot use or manage
@@ -90,7 +90,7 @@ export default function DonationPolicy() {
 
           <h2 className={h2}>Receipts and Acknowledgment</h2>
           <p>
-            Donations are processed securely through our payment partners. You will receive a
+            Online donations are processed by Givebutter on its own website. You will receive a
             {taxExempt ? ' receipt for tax purposes' : ' receipt'} by email after your donation is
             processed; gifts made by mail or in person are acknowledged in writing. Please keep your
             receipt with your records. If you do not receive one, or need a copy, contact us.
@@ -115,8 +115,8 @@ export default function DonationPolicy() {
           <p>
             Information you give us when you donate is used to process and acknowledge your gift and
             to keep the records the law requires. It is stored securely and is not shared with third
-            parties except the payment partners that process your donation, or as required by law.
-            Our <Link href="/privacy-policy">Privacy Policy</Link> explains how we handle personal
+            parties except Givebutter, which processes online donations, or as required by law. Our{' '}
+            <Link href="/privacy-policy">Privacy Policy</Link> explains how we handle personal
             information.
           </p>
 
