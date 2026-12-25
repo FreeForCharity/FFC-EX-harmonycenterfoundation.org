@@ -193,27 +193,35 @@ export function relativizeDir(dir, { headTags = false } = {}) {
 
 /**
  * Replace the template's not-found page (FFC design, "Awaiting information"
- * placeholders) with one in the cloned site's own design. A 404 page is served
- * at whatever path was requested, so page-relative URLs cannot work; a <base>
- * pointing at the site root (the /<repo>/ folder on github.io) fixes that.
+ * placeholders) with the live site's own: its wording and search box are kept in
+ * scripts/not-found-main.html, inside the design of an inner page. A 404 page is
+ * served at whatever path was requested, so page-relative URLs cannot work; a
+ * <base> pointing at the site root (the /<repo>/ folder on github.io) fixes that.
  */
 export async function write404(outDir) {
-  const { wrapPolicyPage } = await import('./ffc-wrap-policy-pages.mjs')
-  const shellPath = join(outDir, 'index.html')
-  if (!existsSync(shellPath)) return false
-  const shell = readFileSync(shellPath, 'utf8')
-  const page =
-    `<html><head><title>Page not found${siteName() ? ' | ' + siteName() : ''}</title></head><body><main>` +
-    '<h1>Page not found</h1><p>Sorry, the page you were looking for is not here.</p>' +
-    '<p><a href="./">Go to the home page</a></p></main></body></html>'
-  let html = wrapPolicyPage(shell, page, '', 0)
-  if (!html) return false
+  const shellPath = join(outDir, 'category/services/index.html')
+  const bodyPath = fileURLToPath(new URL('./not-found-main.html', import.meta.url))
+  if (!existsSync(shellPath) || !existsSync(bodyPath)) return false
+  const shell = readFileSync(shellPath, 'utf8').replace(/(?:\.\.\/)+/g, '')
+  const start = shell.indexOf('<div id="skip-content"')
+  const end = shell.indexOf('<footer id="colophon"')
+  if (start < 0 || end < 0) return false
+  let html = shell.slice(0, start) + readFileSync(bodyPath, 'utf8') + '\n' + shell.slice(end)
+  html = html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>Page not found | ${siteName()}</title>`)
+    .replace(
+      /<body class="archive category category-services category-3 /,
+      '<body class="error404 '
+    )
+    .replace(/<link [^>]*rel=["'](?:canonical|next|prev)["'][^>]*>/gi, '')
+    .replace(/<link rel=["'](?:canonical|next|prev)["'][^>]*>/gi, '')
+    .replace(/<meta (?:property|name)=["'](?:og|twitter):[^>]*>/gi, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, '')
   const base =
     '<script>document.write(\'<base href="\'+(location.hostname.slice(-10)===".github.io"' +
     '?"/"+location.pathname.split("/")[1]+"/":"/")+\'">\')</script>'
   html = html.replace(/<head(\s[^>]*)?>/i, (m) => m + base)
   html = html.replace(/<meta name=["']robots["'][^>]*>/i, '<meta name="robots" content="noindex">')
-  html = fixWrappedPage(html, null)
   writeFileSync(join(outDir, '404.html'), html)
   // Next also exports these as ordinary pages, which Pages serves with a 200
   // (/404/, /_not-found/); 404.html alone is the real not-found page.
