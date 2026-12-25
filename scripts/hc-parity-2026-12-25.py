@@ -148,7 +148,11 @@ for c in cards:
     c = re.sub(r'\n\s*', '\n', c)
     items.append({'t': title, 'x': page_text(link.group(1) if link else ''), 'h': c})
 
-shell = read('public/category/services/index.html').replace('../../', '../')
+shell = read('public/category/services/index.html')
+# The shell's own neighbours are written from inside category/services/.
+shell = shell.replace('href="../uncategorized/', 'href="../../category/uncategorized/')
+shell = shell.replace('href="index.html"', 'href="../../category/services/index.html"')
+shell = shell.replace('../../', '../')
 shell = re.sub(r'<title>.*?</title>', '<title>Search - Harmony Center Foundation</title>', shell, count=1, flags=re.S)
 shell = re.sub(r'<body class="archive category category-services category-3 ', '<body class="search search-results ', shell, count=1)
 shell = re.sub(r'<link [^>]*rel=["\'](?:next|prev|canonical)["\'][^>]*>\n?', '', shell)

@@ -57,3 +57,13 @@ test('the footer strip has the site footer colour on a post', async ({ page }) =
     page.locator(q).evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(await colour('#ffc-standard-footer')).toBe(await colour('#colophon'))
 })
+
+test('category links on the search page open their pages', async ({ page, request }) => {
+  await page.goto('/search/?s=give')
+  for (const name of ['Services', 'Uncategorized']) {
+    const link = page.locator('.cat-item a', { hasText: name })
+    const url = await link.evaluate((a) => (a as HTMLAnchorElement).href)
+    expect(url).toContain('/category/')
+    expect((await request.get(url)).status()).toBe(200)
+  }
+})

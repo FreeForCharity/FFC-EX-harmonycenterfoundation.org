@@ -203,7 +203,13 @@ export async function write404(outDir) {
   const bodyPath = fileURLToPath(new URL('./not-found-main.html', import.meta.url))
   if (!existsSync(shellPath) || !existsSync(bodyPath)) return false
   // The shell sits two folders deep; <base> below makes its links start at the root.
-  const shell = readFileSync(shellPath, 'utf8').split('../../').join('')
+  const shell = readFileSync(shellPath, 'utf8')
+    .split('href="../uncategorized/')
+    .join('href="category/uncategorized/')
+    .split('href="index.html"')
+    .join('href="category/services/index.html"')
+    .split('../../')
+    .join('')
   const start = shell.indexOf('<div id="skip-content"')
   const end = shell.indexOf('<footer id="colophon"')
   if (start < 0 || end < 0) return false
