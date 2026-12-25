@@ -194,6 +194,12 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     liftRelativeUrls(shell.slice(0, region[0]), depth) +
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
+  // Menu links to a section of the home page (`#AboutUs`) have to leave the
+  // policy page: the section went out with the region the policy replaced.
+  const home = depth ? '../'.repeat(depth) : './';
+  out = out.replace(/(\shref=["'])#([\w-]+)(?=["'])/gi, (m, a, id) =>
+    out.includes(`id="${id}"`) || !shell.includes(`id="${id}"`) ? m : `${a}${home}#${id}`,
+  );
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.

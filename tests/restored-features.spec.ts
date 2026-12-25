@@ -51,6 +51,16 @@ test('menu links to home page sections work from an inner page', async ({ page }
   await expect(page.locator('#ffc-contact-name')).toBeVisible()
 })
 
+test('menu links to home page sections work from a policy page', async ({ page }) => {
+  await page.goto('/privacy-policy/')
+  await page
+    .locator('a', { hasText: /^About Us$/i })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/#AboutUs$/)
+  await expect(page.locator('#AboutUs')).toBeAttached()
+})
+
 test('the footer strip has the site footer colour on a post', async ({ page }) => {
   await page.goto('/2025/04/16/give-donation/')
   const colour = (q: string) =>
