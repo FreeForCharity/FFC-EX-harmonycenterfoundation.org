@@ -213,7 +213,7 @@ export const siteConfig: SiteConfig = {
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
   ein: '33-3496494',
-  phone: { display: '', tel: '' },
+  phone: { display: '(801) 200-3273', tel: '+18012003273' },
   addresses: [],
   taxStatusLabel: 'a US 501(c)(3) nonprofit',
   guidestar: { sealUrl: '', profileUrl: '', directProfileUrl: '' },
@@ -225,7 +225,7 @@ export const siteConfig: SiteConfig = {
   // parentOrg is intentionally unset: this template is for standalone
   // charities by default. Set it only for a genuine "a project of"
   // fiscal-sponsorship relationship.
-  pending: ['phone', 'address', 'guidestar', 'social', 'team', 'donationUrl', 'volunteerUrl'],
+  pending: ['address', 'guidestar', 'social', 'team', 'donationUrl', 'volunteerUrl'],
 }
 
 function configuredBasePath(): string {
